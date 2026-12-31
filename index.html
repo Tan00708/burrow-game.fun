@@ -473,7 +473,7 @@
   .worm-custom-actions .btn-secondary{ margin-top:0; }
   .result-row{display:flex; justify-content:space-between; padding:8px; font-size:14px; color:var(--ink); border-bottom:1px solid rgba(255,107,53,0.2);}
   .result-row.me{color:var(--accent-primary); font-weight:700;}
-
+  
   .btn{
     margin-top:16px; width:100%; border:none; border-radius:12px;
     background:linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
@@ -692,7 +692,7 @@
     margin-top: 0;
     padding: 14px;
   }
-
+  
   .shop-buy:disabled,
   .shop-buy.is-locked {
     background: #4a5568 !important;
@@ -764,7 +764,7 @@
     .nickname-input{ padding:11px 12px; font-size:15px; }
   }
 
-
+  
 
 .streak-flame{ display:inline-block; margin-right:5px; filter:grayscale(1); opacity:.38; transition:filter .25s ease, opacity .25s ease, transform .25s ease; }
 .streak-flame.is-lit{ filter:none; opacity:1; transform:scale(1.12); }
@@ -1229,8 +1229,17 @@ body.in-room .ability-hud, body.in-room .key-badge, body.in-room .pause-btn{ dis
   backdrop-filter:blur(14px) saturate(140%) !important; -webkit-backdrop-filter:blur(14px) saturate(140%) !important;
   opacity:0; visibility:hidden; transition:opacity .15s ease, visibility .15s;
 }
-.mode-info{ display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; margin-left:7px; vertical-align:1px;
-  border:1px solid rgba(255,255,255,.45); border-radius:50%; font:italic 700 11px/1 'Inter',sans-serif; color:#C9CFE6; cursor:help; }
+.mode-info{ display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; margin-left:7px; padding:0; box-sizing:border-box; flex:none;
+  border:1px solid rgba(255,255,255,.45); border-radius:50%; font:normal 600 11px/1 'Inter',sans-serif; color:#C9CFE6; cursor:help; }
+.mode-item > span:first-child{ display:inline-flex; align-items:center; }
+#roomOverlay .card{ position:relative; }
+#roomHideBtn{ position:absolute; top:10px; right:12px; width:30px; height:30px; padding:0; border:none; border-radius:8px;
+  background:rgba(255,255,255,.08); color:#fff; font-size:14px; cursor:pointer; }
+#roomHideBtn:hover{ background:rgba(255,255,255,.18); }
+#roomPill{ position:fixed; left:50%; transform:translateX(-50%); z-index:5; padding:7px 16px; border-radius:9px; cursor:pointer; white-space:nowrap;
+  color:#fff; font:700 14px 'Fredoka',sans-serif; border:1px solid rgba(255,107,53,.55);
+  background:linear-gradient(135deg, rgba(255,255,255,.14), rgba(255,255,255,.06)); backdrop-filter:blur(14px); box-shadow:0 8px 22px rgba(0,0,0,.3); }
+#roomPill[hidden]{ display:none; }
 #dcTip.show{ opacity:1; visibility:visible; }
 img.dc{ cursor:help; }
 #discordLoginBtn img.dc{ cursor:inherit; }
@@ -1354,6 +1363,7 @@ img.dc{ cursor:help; }
         </div>
       </div>
 
+      <button id="roomPill" type="button" hidden></button>
       <div id="mpPlay">
         <button id="menuStartBtn" type="button">JOUER</button>
         <button id="modeToggleBtn" type="button" aria-label="Choisir le mode de jeu" aria-haspopup="true" aria-expanded="false" aria-controls="modeMenu">▼</button>
@@ -1490,6 +1500,7 @@ img.dc{ cursor:help; }
 
 <div class="overlay" id="roomOverlay">
   <div class="card">
+    <button id="roomHideBtn" type="button" aria-label="Masquer">✕</button>
     <h2 id="roomTitle"></h2>
     <div id="roomEntry">
       <button class="btn" id="roomCreateBtn" type="button"></button>
@@ -2234,21 +2245,20 @@ img.dc{ cursor:help; }
 
   function getRankNames() {
     return [
-      { name: t('rankBronze'), emoji: '🥉', minScore: 10000 },
-      { name: t('rankSilver'), emoji: '🥈', minScore: 25000 },
-      { name: t('rankGold'), emoji: '🥇', minScore: 50000 },
-      { name: t('rankPlatinum'), emoji: '💎', minScore: 100000 },
-      { name: t('rankDiamond'), emoji: '👑', minScore: 250000 },
-      { name: t('rankMaster'), emoji: '🌳', minScore: 500000 },
-      { name: t('rankGrandmaster'), emoji: '🔥', minScore: 1000000 }
+      { name: t('rankBronze'), emoji: '🥉', minScore: 0 },
+      { name: t('rankSilver'), emoji: '🥈', minScore: 2000 },
+      { name: t('rankGold'), emoji: '🥇', minScore: 10000 },
+      { name: t('rankPlatinum'), emoji: '💎', minScore: 30000 },
+      { name: t('rankDiamond'), emoji: '👑', minScore: 80000 },
+      { name: t('rankMaster'), emoji: '🌳', minScore: 200000 },
+      { name: t('rankGrandmaster'), emoji: '🔥', minScore: 500000 }
     ];
   }
 
   function formatRankScore(score) {
-    if (score >= 1000000) {
-      return (score / 1000000) + 'M pts';
-    }
-    return (score / 1000) + 'K pts';
+    const ranks = getRankNames();
+    const plus = score >= ranks[ranks.length - 1].minScore ? '+' : '';   // dernier palier : "500K+"
+    return (score < 1000 ? score : (score / 1000) + 'K') + plus + ' pts';
   }
 
   function getRankForScore(score){
@@ -2402,7 +2412,7 @@ img.dc{ cursor:help; }
     return String(str).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
 
-
+  
   const POINTS_KEY = 'burrowio_points';
   const INVENTORY_KEY = 'burrowio_power_inventory';
   const MAX_SCOREX2_TIME = 40;
@@ -2648,8 +2658,8 @@ img.dc{ cursor:help; }
     renderNewMenu();
   }
 
-  function soonShopHtml(){    return `      <div class="shop-item-row">        <div class="shop-preview-box"><div class="shop-preview-placeholder"><span class="preview-placeholder-emoji">?</span><span class="preview-placeholder-text">${t('soon')}</span></div></div>        <div class="shop-item-info">          <div class="shop-item-text"><h3>${t('soonTitle')}</h3><p>${t('soonDesc')}</p></div>          <button class="btn shop-buy is-locked" type="button" disabled>${t('soon')}</button>        </div>      </div>`;  }
-
+  function soonShopHtml(){    return `      <div class="shop-item-row">        <div class="shop-preview-box"><div class="shop-preview-placeholder"><span class="preview-placeholder-emoji">?</span><span class="preview-placeholder-text">${t('soon')}</span></div></div>        <div class="shop-item-info">          <div class="shop-item-text"><h3>${t('soonTitle')}</h3><p>${t('soonDesc')}</p></div>          <button class="btn shop-buy is-locked" type="button" disabled>${t('soon')}</button>        </div>      </div>`;  }  
+  
   function permanentShopHtml(){
     const unlocked = getRankForScore(totalPoints).index >= BOOST_UNLOCK_RANK;
     const unlockRank = getRankNames()[BOOST_UNLOCK_RANK];
@@ -2657,7 +2667,7 @@ img.dc{ cursor:help; }
     const label = boostUnlocked ? t('owned') : (!unlocked ? t('locked') : tf('buy', {n:BOOST_PRICE}));
     const info = (boostUnlocked || unlocked) ? t('keyOncePerRun')
       : tf('unlockedAtRank', {name:unlockRank.name, pts:formatRankScore(unlockRank.minScore)});
-
+    
     return `
       <div class="shop-section-title">${t('shopPermanent')}</div>
       <div class="shop-item-row" data-power-row="boost">
@@ -2963,7 +2973,7 @@ img.dc{ cursor:help; }
           layoutVideo();
         }
       });
-
+        
       async function tryLoad(urlIndex){
         if(urlIndex === 0 && VIDEO_CACHE[id]){ vid.src = VIDEO_CACHE[id]; vid.play().catch(()=>{}); return; }
         if(urlIndex >= list.length){
@@ -3900,7 +3910,7 @@ function renderNewMenu(){
   setT('rankLbl', L.rank);
   setT('menuRankName', info.current.name.toUpperCase());
   setT('menuRankNext', info.next ? info.next.name.toUpperCase() : '');
-  setT('menuRankHint', info.next ? fmtNum(totalPoints) + ' / ' + fmtNum(info.next.minScore) : t('maxRank'));
+  setT('menuRankHint', info.next ? fmtNum(totalPoints) + ' / ' + fmtNum(info.next.minScore) : fmtNum(info.current.minScore) + '+');
 
   // Centre
   setT('heroStreak', getStreak().n);
@@ -4422,7 +4432,7 @@ window.addEventListener('keydown', (e)=>{
     el.textContent = `${t('stage')} ${stage} — ${t('theme' + THEMES.indexOf(theme))}`;
     el.classList.add('show');
     if(effHud) effHud.classList.add('has-toast');
-
+    
     clearTimeout(el._t);
     el._t = setTimeout(()=> {
       el.classList.remove('show');
@@ -4440,7 +4450,7 @@ window.addEventListener('keydown', (e)=>{
 
     el.classList.add('show');
     if(effHud) effHud.classList.add('has-toast');
-
+    
     clearTimeout(el._t);
     el._t = setTimeout(()=> {
       el.classList.remove('show');
@@ -4511,7 +4521,7 @@ window.addEventListener('keydown', (e)=>{
     toast.textContent = tf('activated', {name: power.emoji + ' ' + power.name});
     toast.classList.add('show');
     if(effHud) effHud.classList.add('has-toast');
-
+    
     clearTimeout(toast._t);
     toast._t = setTimeout(()=> {
       toast.classList.remove('show');
@@ -4661,6 +4671,7 @@ window.addEventListener('keydown', (e)=>{
     const inside = !!(room && room.players);
     $('roomTitle').textContent = rt('title');
     $('roomEntry').hidden = inside; $('roomLobby').hidden = !inside;
+    updateRoomPill();
     for(const [id, k] of [['roomCreateBtn','create'], ['roomJoinBtn','join'], ['roomCopyBtn','copy'], ['roomLeaveBtn','leave']]) $(id).textContent = rt(k);
     $('roomOr').textContent = t('or'); $('roomCodeInput').placeholder = rt('ph');
     if(!inside) return;
@@ -4674,6 +4685,18 @@ window.addEventListener('keydown', (e)=>{
     $('roomStatus').textContent = room.busy ? rt('busy') : (canStart ? '' : rt('wait'));
   }
 
+  // Bouton du menu pour réafficher le salon
+  function updateRoomPill(){
+    const pill = $('roomPill');
+    pill.hidden = !(room && room.players);
+    if(pill.hidden) return;
+    pill.textContent = '👥 ' + room.code + ' · ' + room.players.length + '/6' + (room.busy ? ' ⛏️' : '');
+    const badge = $('authWidget').querySelector('.auth-name');   // le badge visible, pas son conteneur
+    const box = badge ? badge.parentElement.getBoundingClientRect() : $('authWidget').getBoundingClientRect();
+    pill.style.top = (box.bottom + 8) + 'px';
+  }
+  // La croix masque la fenêtre sans quitter le salon
+  function hideRoom(){ endRound(); $('roomOverlay').classList.remove('show'); updateRoomPill(); }
   function joinRoom(code){
     code = String(code || '').trim().toUpperCase();
     pendingCode = null;
@@ -4723,6 +4746,7 @@ window.addEventListener('keydown', (e)=>{
     if(r) r.ws.close();
     endRound(); setMode('ffa');
     $('roomOverlay').classList.remove('show');
+    updateRoomPill();
   }
   function startRound(seed){
     clearReviveCountdown(); clearTimeout(roundTimer);
@@ -4773,6 +4797,10 @@ window.addEventListener('keydown', (e)=>{
     }
   }
   $('roomCreateBtn').addEventListener('click', createRoom);
+  $('roomHideBtn').addEventListener('click', ()=>{ hideRoom(); playSFX('click'); });
+  mainMenu.appendChild($('roomPill'));   // hors de la grille mise à l'échelle
+  $('roomPill').addEventListener('click', ()=>{ openRoom(); playSFX('click'); });
+  window.addEventListener('resize', updateRoomPill);
   $('roomJoinBtn').addEventListener('click', ()=> joinRoom($('roomCodeInput').value));
   $('roomCodeInput').addEventListener('keydown', e => { if(e.key === 'Enter') joinRoom(e.target.value); });
   $('roomCopyBtn').addEventListener('click', ()=> navigator.clipboard.writeText(location.origin + location.pathname + '?salon=' + room.code).then(()=>{ $('roomCopyBtn').textContent = t('linkCopied'); }).catch(()=>{}));
@@ -4858,7 +4886,7 @@ window.addEventListener('keydown', (e)=>{
     launchGame();
   }
   initialLaunch();
-
+  
   // ===== TUTO NOUVEAUX JOUEURS =====
 const TUTO_AFTER_GAMES = 2;
 const TUTO_GAMES_KEY = 'burrowio_games_played';
@@ -5543,7 +5571,7 @@ window.addEventListener('keydown', (e)=>{
     if(reviveUsedThisRun || !gameOverShown) return;
     reviveUsedThisRun = true;
     clearReviveCountdown();
-    document.getElementById('endOverlay').classList.remove('show');
+    document.getElementById('endOverlay').classList.remove('show'); 
     gameOverShown = false;
     running = true;
     reviveInvulnTimer = 3;
